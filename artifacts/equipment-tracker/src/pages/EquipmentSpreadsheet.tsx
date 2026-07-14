@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -159,9 +159,10 @@ export default function EquipmentSpreadsheet() {
   const [globalFilter, setGlobalFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
-  const filteredData = categoryFilter === "all"
-    ? equipment
-    : equipment.filter(e => e.category === categoryFilter);
+  const filteredData = useMemo(
+    () => categoryFilter === "all" ? equipment : equipment.filter(e => e.category === categoryFilter),
+    [equipment, categoryFilter]
+  );
 
   const handleSave = useCallback(async (id: number, col: string, rawVal: string) => {
     const val: Record<string, unknown> = {};
