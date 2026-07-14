@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RefreshCw, Server, AlertCircle, CheckCircle2, Wifi, WifiOff, Eye, EyeOff, KeyRound, Loader2 } from "lucide-react";
+import { RefreshCw, Server, AlertCircle, CheckCircle2, Wifi, WifiOff, Eye, EyeOff, KeyRound, Loader2, BookOpen, Bluetooth, QrCode, Radio, Map, Package, ScanLine, ChevronDown, ChevronUp } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { getAppKey, setAppKey, authHeaders } from "@/lib/app-key";
@@ -324,7 +324,169 @@ export default function Settings() {
           </CardContent>
         </Card>
 
+        {/* How to Use This App */}
+        <HowToUse />
+
       </div>
     </div>
+  );
+}
+
+function HowToUse() {
+  const [open, setOpen] = useState(true);
+
+  return (
+    <Card className="border-border bg-card rounded-none">
+      <CardHeader
+        className="border-b border-border bg-muted/30 py-3 px-4 cursor-pointer select-none"
+        onClick={() => setOpen(v => !v)}
+      >
+        <div className="flex items-center justify-between">
+          <CardTitle className="font-mono uppercase tracking-wider text-xs md:text-sm flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-primary" /> How to Use FieldTrack
+          </CardTitle>
+          {open ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+        </div>
+      </CardHeader>
+
+      {open && (
+        <CardContent className="p-0 divide-y divide-border">
+
+          {/* Tracking tag comparison */}
+          <div className="p-4 md:p-6 space-y-4">
+            <h3 className="font-mono text-xs uppercase tracking-widest text-primary font-bold">Tracking Tag Types</h3>
+            <p className="font-mono text-xs text-muted-foreground leading-relaxed">
+              Each piece of equipment can carry one or more tag types simultaneously — they complement each other. Mix and match based on how the equipment is used in the field.
+            </p>
+
+            <div className="grid gap-3 md:grid-cols-3">
+              {/* Tile Bluetooth */}
+              <div className="border border-primary/30 bg-primary/5 p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Bluetooth className="h-5 w-5 text-primary flex-shrink-0" />
+                  <span className="font-mono text-sm font-bold text-foreground uppercase tracking-wider">Tile Bluetooth</span>
+                </div>
+                <div className="space-y-1.5">
+                  <p className="font-mono text-xs text-muted-foreground leading-relaxed">
+                    A small hardware tracker attached to the equipment. Communicates its GPS position via the Tile network and your phone's Bluetooth.
+                  </p>
+                  <ul className="font-mono text-xs space-y-1 mt-2">
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>Passive, automatic location updates — no one needs to scan anything</span></li>
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>Live map view shows exact GPS position</span></li>
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>7-day location history per tracker</span></li>
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>Lost / Active / Dead status alerts</span></li>
+                    <li className="flex items-start gap-1.5 text-yellow-500"><span className="mt-0.5 flex-shrink-0">△</span><span>Requires Tile hardware + account subscription</span></li>
+                    <li className="flex items-start gap-1.5 text-yellow-500"><span className="mt-0.5 flex-shrink-0">△</span><span>Battery life ~1 year; needs periodic replacement</span></li>
+                  </ul>
+                  <p className="font-mono text-[10px] text-muted-foreground/60 pt-1 uppercase tracking-wider">Best for: drones, boats, high-value mobile gear</p>
+                </div>
+              </div>
+
+              {/* QR Code */}
+              <div className="border border-border bg-muted/10 p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <QrCode className="h-5 w-5 text-primary flex-shrink-0" />
+                  <span className="font-mono text-sm font-bold text-foreground uppercase tracking-wider">QR Code Label</span>
+                </div>
+                <div className="space-y-1.5">
+                  <p className="font-mono text-xs text-muted-foreground leading-relaxed">
+                    A printable label generated automatically for every equipment record. Any phone camera can scan it — no app required.
+                  </p>
+                  <ul className="font-mono text-xs space-y-1 mt-2">
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>Zero hardware cost — print and laminate</span></li>
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>Records GPS location + timestamp on each scan</span></li>
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>Works with any smartphone camera</span></li>
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>Creates an audit trail of who checked the gear</span></li>
+                    <li className="flex items-start gap-1.5 text-yellow-500"><span className="mt-0.5 flex-shrink-0">△</span><span>Location only updates when someone actively scans it</span></li>
+                    <li className="flex items-start gap-1.5 text-yellow-500"><span className="mt-0.5 flex-shrink-0">△</span><span>Labels can wear; use laminated or metal-backed versions outdoors</span></li>
+                  </ul>
+                  <p className="font-mono text-[10px] text-muted-foreground/60 pt-1 uppercase tracking-wider">Best for: rope access gear, NDT probes, cases &amp; bags</p>
+                </div>
+              </div>
+
+              {/* RFID */}
+              <div className="border border-border bg-muted/10 p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Radio className="h-5 w-5 text-primary flex-shrink-0" />
+                  <span className="font-mono text-sm font-bold text-foreground uppercase tracking-wider">RFID Tag</span>
+                </div>
+                <div className="space-y-1.5">
+                  <p className="font-mono text-xs text-muted-foreground leading-relaxed">
+                    A passive radio-frequency tag embedded in or affixed to equipment. Read by a handheld or fixed RFID reader at close range.
+                  </p>
+                  <ul className="font-mono text-xs space-y-1 mt-2">
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>Scan dozens of items simultaneously in seconds</span></li>
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>No line-of-sight required — reads through cases and bags</span></li>
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>No battery — passive tags last indefinitely</span></li>
+                    <li className="flex items-start gap-1.5 text-green-400"><span className="mt-0.5 flex-shrink-0">✓</span><span>Rugged variants survive harsh environments</span></li>
+                    <li className="flex items-start gap-1.5 text-yellow-500"><span className="mt-0.5 flex-shrink-0">△</span><span>Requires a dedicated RFID reader device</span></li>
+                    <li className="flex items-start gap-1.5 text-yellow-500"><span className="mt-0.5 flex-shrink-0">△</span><span>Read range typically 1–5 m; no GPS position recorded</span></li>
+                  </ul>
+                  <p className="font-mono text-[10px] text-muted-foreground/60 pt-1 uppercase tracking-wider">Best for: bulk inventory checks, storage cages, workshops</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Module guide */}
+          <div className="p-4 md:p-6 space-y-4">
+            <h3 className="font-mono text-xs uppercase tracking-widest text-primary font-bold">Module Guide</h3>
+            <div className="grid gap-3 md:grid-cols-2">
+              {[
+                {
+                  icon: <Map className="h-4 w-4 text-primary" />,
+                  title: "Map View",
+                  desc: 'See all Tile-linked equipment on a live map. Click any marker to open the tracker panel. Unlinked trackers show a "Link Equipment" button — click it to register a new equipment record and bind it to that tracker.',
+                },
+                {
+                  icon: <Package className="h-4 w-4 text-primary" />,
+                  title: "Equipment",
+                  desc: "Full registry of every tracked item. Each row shows the Tile status, last-known city, and category. Click Add to link a new record to a tracker. Click Details to view use logs, component history, QR label, and location history.",
+                },
+                {
+                  icon: <ScanLine className="h-4 w-4 text-primary" />,
+                  title: "Scanner",
+                  desc: "Point your camera at any FieldTrack QR code to log a check-in. The app records the GPS coordinates and timestamp automatically. Use this at the start and end of every job to build a location audit trail.",
+                },
+                {
+                  icon: <BookOpen className="h-4 w-4 text-primary" />,
+                  title: "Equipment Detail",
+                  desc: "Each equipment record has a Use Log (flight hours, maintenance, inspections), a Components section (batteries, rotors, ropes, probes), QR scan history, and Tile location history — all printable as a single service record.",
+                },
+              ].map(item => (
+                <div key={item.title} className="flex gap-3 p-3 border border-border bg-background">
+                  <div className="flex-shrink-0 mt-0.5">{item.icon}</div>
+                  <div>
+                    <p className="font-mono text-xs font-bold uppercase tracking-wider text-foreground mb-1">{item.title}</p>
+                    <p className="font-mono text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Quick tips */}
+          <div className="p-4 md:p-6 space-y-3">
+            <h3 className="font-mono text-xs uppercase tracking-widest text-primary font-bold">Quick Tips</h3>
+            <ul className="grid gap-2 md:grid-cols-2 font-mono text-xs text-muted-foreground">
+              {[
+                "Combine a Tile tracker + QR label on the same item for both passive and active tracking.",
+                "Use the Print button on any equipment detail page to generate a PDF service record.",
+                "Components (batteries, rotors, probes) have their own service logs — track replacement cycles independently.",
+                "The Map link button on any equipment detail page flies you straight to that tracker on the map.",
+                "QR codes work offline — the scan page only needs a network connection to submit the location.",
+                "Equipment categories (Drone, NDT, Laser, Boat, Rope Access) filter the Equipment list for quick lookup.",
+              ].map((tip, i) => (
+                <li key={i} className="flex items-start gap-2 p-2 border border-border/50">
+                  <span className="text-primary font-bold flex-shrink-0">{String(i + 1).padStart(2, "0")}.</span>
+                  <span className="leading-relaxed">{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+        </CardContent>
+      )}
+    </Card>
   );
 }
