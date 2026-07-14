@@ -56,6 +56,21 @@ const COMPONENT_TYPES: Record<string, { label: string; value: string }[]> = {
     { value: "anchor", label: "Anchor" },
     { value: "other", label: "Other" },
   ],
+  Underwater: [
+    { value: "dive_cylinder", label: "Dive Cylinder / Tank" },
+    { value: "regulator", label: "Regulator" },
+    { value: "bcd", label: "BCD / Buoyancy Device" },
+    { value: "wetsuit", label: "Wetsuit / Drysuit" },
+    { value: "mask", label: "Mask" },
+    { value: "fins", label: "Fins" },
+    { value: "dive_light", label: "Dive Light" },
+    { value: "underwater_camera", label: "Underwater Camera" },
+    { value: "umbilical", label: "Umbilical / Tether" },
+    { value: "thruster", label: "Thruster" },
+    { value: "battery", label: "Battery" },
+    { value: "depth_gauge", label: "Depth Gauge / Computer" },
+    { value: "other", label: "Other" },
+  ],
 };
 
 const DEFAULT_TYPES = [
