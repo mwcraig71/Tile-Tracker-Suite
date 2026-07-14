@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -85,12 +85,18 @@ export function getComponentTypes(category: string) {
   return COMPONENT_TYPES[category] ?? DEFAULT_TYPES;
 }
 
+const CUSTOM_SENTINEL = "__custom__";
+
 export function componentTypeLabel(type: string): string {
   for (const list of Object.values(COMPONENT_TYPES)) {
     const found = list.find(t => t.value === type);
     if (found) return found.label;
   }
   return type.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function isCustomType(type: string, types: { value: string }[]) {
+  return type !== CUSTOM_SENTINEL && !types.some(t => t.value === type);
 }
 
 const schema = z.object({
@@ -120,11 +126,14 @@ export function ComponentFormDialog({ equipmentId, category, existing, onClose }
   const componentTypes = getComponentTypes(category);
   const isEdit = !!existing;
 
+  const existingIsCustom = existing ? isCustomType(existing.componentType, componentTypes) : false;
+  const [customTypeInput, setCustomTypeInput] = useState(existingIsCustom ? existing!.componentType : "");
+
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: existing?.name ?? "",
-      componentType: existing?.componentType ?? componentTypes[0]?.value ?? "other",
+      componentType: existingIsCustom ? CUSTOM_SENTINEL : (existing?.componentType ?? componentTypes[0]?.value ?? "other"),
       serialNumber: existing?.serialNumber ?? "",
       inServiceDate: existing?.inServiceDate ? existing.inServiceDate.slice(0, 10) : "",
       outOfServiceDate: existing?.outOfServiceDate ? existing.outOfServiceDate.slice(0, 10) : "",
@@ -132,11 +141,28 @@ export function ComponentFormDialog({ equipmentId, category, existing, onClose }
     },
   });
 
+  const selectedType = form.watch("componentType");
+
+  useEffect(() => {
+    if (!open && !isEdit) {
+      setCustomTypeInput("");
+    }
+  }, [open, isEdit]);
+
   async function onSubmit(values: FormValues) {
+    const resolvedType = values.componentType === CUSTOM_SENTINEL
+      ? customTypeInput.trim().toLowerCase().replace(/\s+/g, "_")
+      : values.componentType;
+
+    if (!resolvedType) {
+      form.setError("componentType", { message: "Please enter a custom type name." });
+      return;
+    }
+
     try {
       const payload = {
         name: values.name,
-        componentType: values.componentType,
+        componentType: resolvedType,
         serialNumber: values.serialNumber || undefined,
         inServiceDate: values.inServiceDate ? new Date(values.inServiceDate).toISOString() : undefined,
         outOfServiceDate: values.outOfServiceDate ? new Date(values.outOfServiceDate).toISOString() : undefined,
@@ -210,8 +236,19 @@ export function ComponentFormDialog({ equipmentId, category, existing, onClose }
                         {componentTypes.map(t => (
                           <SelectItem key={t.value} value={t.value} className="font-mono text-sm">{t.label}</SelectItem>
                         ))}
+                        <SelectItem value={CUSTOM_SENTINEL} className="font-mono text-sm text-muted-foreground italic">Custom / Other…</SelectItem>
                       </SelectContent>
                     </Select>
+                    {selectedType === CUSTOM_SENTINEL && (
+                      <Input
+                        placeholder="Enter custom type name"
+                        value={customTypeInput}
+                        onChange={e => setCustomTypeInput(e.target.value)}
+                        className="mt-1.5 font-mono text-sm bg-background rounded-none border-border"
+                        autoFocus
+                      />
+                    )}
+                    <FormMessage />
                   </FormItem>
                 )}
               />
