@@ -78,7 +78,9 @@
     "zod": "catalog:"
   },
   "dependencies": {
+    "@tanstack/react-table": "^8.21.3",
     "jsqr": "^1.4.0",
-    "qrcode.react": "^4.2.0"
+    "qrcode.react": "^4.2.0",
+    "xlsx": "^0.18.5"
   }
 }

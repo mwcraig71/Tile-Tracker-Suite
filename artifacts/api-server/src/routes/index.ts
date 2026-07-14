@@ -9,6 +9,7 @@ import { equipmentComponentsRouter } from "./components";
 import { qrLookupRouter } from "./qr-lookup";
 import { settingsRouter } from "./settings";
 import { seedRouter } from "./seed";
+import { maintenanceRouter, allMaintenanceRouter } from "./maintenance";
 
 const router: IRouter = Router();
 
@@ -23,5 +24,7 @@ router.use("/scan", scanRouter);
 router.use("/qr/lookup", qrLookupRouter);
 router.use("/settings", settingsRouter);
 router.use("/admin", seedRouter);
+router.use("/equipment/:id/maintenance", maintenanceRouter);
+router.use("/maintenance", allMaintenanceRouter);
 
 export default router;

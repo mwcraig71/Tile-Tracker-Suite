@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useLocation } from "wouter";
-import { Map, LayoutDashboard, Server, Settings, ScanLine } from "lucide-react";
+import { Map, LayoutDashboard, Server, Settings, ScanLine, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SidebarLayoutProps {
@@ -11,6 +11,7 @@ const navigation = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
   { name: "Map View", href: "/map", icon: Map },
   { name: "Equipment", href: "/equipment", icon: Server },
+  { name: "Maintenance", href: "/maintenance", icon: Wrench },
   { name: "Scanner", href: "/scanner", icon: ScanLine },
   { name: "Settings", href: "/settings", icon: Settings },
 ];

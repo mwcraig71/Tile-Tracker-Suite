@@ -14,6 +14,8 @@ import EquipmentPrintPage from "./pages/EquipmentPrintPage";
 import Settings from "./pages/Settings";
 import ScanPage from "./pages/ScanPage";
 import ScannerPage from "./pages/ScannerPage";
+import MaintenancePage from "./pages/MaintenancePage";
+import EquipmentSpreadsheet from "./pages/EquipmentSpreadsheet";
 
 const queryClient = new QueryClient();
 
@@ -30,8 +32,10 @@ function Router() {
           <Switch>
             <Route path="/" component={Dashboard} />
             <Route path="/map" component={MapPage} />
+            <Route path="/equipment/spreadsheet" component={EquipmentSpreadsheet} />
             <Route path="/equipment" component={EquipmentList} />
             <Route path="/equipment/:id" component={EquipmentDetail} />
+            <Route path="/maintenance" component={MaintenancePage} />
             <Route path="/scanner" component={ScannerPage} />
             <Route path="/settings" component={Settings} />
             <Route component={NotFound} />

@@ -17,6 +17,7 @@ import { EquipmentFormDialog } from "@/components/EquipmentFormDialog";
 import { NfcWriteButton } from "@/components/NfcScanButton";
 import { AddLogDialog } from "@/components/AddLogDialog";
 import { ComponentsSection } from "@/components/ComponentsSection";
+import { MaintenanceSection } from "@/components/MaintenanceSection";
 import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import { getTileIcon, getHistoryPointIcon } from "@/lib/map-icons";
 import { Link } from "wouter";
@@ -532,6 +533,7 @@ export default function EquipmentDetail() {
 
           {/* Components */}
           <ComponentsSection equipmentId={equipmentId} category={equipment.category} />
+          <MaintenanceSection equipmentId={equipmentId} />
 
           {/* QR Scan History */}
           <QrScanHistory equipmentId={equipmentId} />

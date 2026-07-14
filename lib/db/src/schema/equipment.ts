@@ -72,6 +72,20 @@ export const componentLogsTable = pgTable("component_logs", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const maintenanceSchedulesTable = pgTable("maintenance_schedules", {
+  id: serial("id").primaryKey(),
+  equipmentId: integer("equipment_id").notNull().references(() => equipmentTable.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description"),
+  frequencyDays: integer("frequency_days").notNull(),
+  lastDoneDate: timestamp("last_done_date"),
+  nextDueDate: timestamp("next_due_date").notNull(),
+  notes: text("notes"),
+  isActive: text("is_active").notNull().default("true"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // --- Zod schemas ---
 
 export const insertEquipmentSchema = createInsertSchema(equipmentTable).omit({
@@ -111,3 +125,4 @@ export type QrScan = typeof qrScansTable.$inferSelect;
 export type EquipmentLog = typeof equipmentLogsTable.$inferSelect;
 export type EquipmentComponent = typeof equipmentComponentsTable.$inferSelect;
 export type ComponentLog = typeof componentLogsTable.$inferSelect;
+export type MaintenanceSchedule = typeof maintenanceSchedulesTable.$inferSelect;

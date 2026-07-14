@@ -7,7 +7,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Search, MapPin, HardDrive, Filter, X, Plus, QrCode } from "lucide-react";
+import { Search, MapPin, HardDrive, Filter, X, Plus, QrCode, Table2 } from "lucide-react";
 import { TileStatusBadge } from "@/components/TileStatusBadge";
 import { EquipmentFormDialog } from "@/components/EquipmentFormDialog";
 import { Link, useSearch, useLocation } from "wouter";
@@ -140,6 +140,11 @@ export default function EquipmentList() {
             </p>
           </div>
           {/* Create equipment without a Tile — QR and/or RFID only */}
+          <Link href="/equipment/spreadsheet">
+            <Button variant="outline" size="sm" className="font-mono text-xs uppercase tracking-wider rounded-none gap-1.5 flex-shrink-0 border-primary/30 hover:text-primary">
+              <Table2 className="h-3.5 w-3.5" /> Spreadsheet
+            </Button>
+          </Link>
           <EquipmentFormDialog
             trigger={
               <Button size="sm" className="font-mono text-xs uppercase tracking-wider rounded-none gap-1.5 flex-shrink-0">
