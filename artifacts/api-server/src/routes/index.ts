@@ -8,6 +8,7 @@ import { equipmentLogsRouter } from "./logs";
 import { equipmentComponentsRouter } from "./components";
 import { qrLookupRouter } from "./qr-lookup";
 import { settingsRouter } from "./settings";
+import { seedRouter } from "./seed";
 
 const router: IRouter = Router();
 
@@ -21,5 +22,6 @@ router.use("/dashboard", dashboardRouter);
 router.use("/scan", scanRouter);
 router.use("/qr/lookup", qrLookupRouter);
 router.use("/settings", settingsRouter);
+router.use("/admin", seedRouter);
 
 export default router;
