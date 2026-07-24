@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RefreshCw, Server, AlertCircle, CheckCircle2, Wifi, WifiOff, Eye, EyeOff, KeyRound, Loader2, BookOpen, Bluetooth, QrCode, Radio, Map, Package, ScanLine, ChevronDown, ChevronUp } from "lucide-react";
+import { RefreshCw, Server, AlertCircle, CheckCircle2, Wifi, WifiOff, Eye, EyeOff, KeyRound, Loader2, BookOpen, Bluetooth, QrCode, Radio, Map, Package, ScanLine, ChevronDown, ChevronUp, ShieldAlert } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { getAppKey, setAppKey, authHeaders } from "@/lib/app-key";
@@ -17,6 +17,8 @@ interface CredentialsStatus {
   email: string | null;
   source: "override" | "env" | "none";
   sessionActive: boolean;
+  authError: boolean;
+  authErrorRetrySec: number | null;
 }
 
 export default function Settings() {
@@ -197,8 +199,27 @@ export default function Settings() {
             </div>
           </CardHeader>
           <CardContent className="p-4 md:p-6 space-y-5">
-            {/* Current status banner */}
-            {credStatus?.configured && (
+            {/* Auth error banner — shown prominently when credentials are wrong */}
+            {credStatus?.authError && (
+              <div className="flex items-start gap-3 p-3 border border-destructive/50 bg-destructive/10 text-destructive font-mono text-xs">
+                <ShieldAlert className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <span className="font-bold uppercase tracking-wider">Invalid Tile password</span>
+                  <p className="opacity-90">
+                    Login for <span className="font-semibold">{credStatus.email}</span> is being rejected by Tile.
+                    Re-enter your correct password below to reconnect.
+                  </p>
+                  {credStatus.authErrorRetrySec != null && (
+                    <p className="opacity-70 text-[10px] uppercase tracking-wider">
+                      Next retry attempt in {credStatus.authErrorRetrySec}s — the app has paused requests to protect your account from lockout.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Current status banner (only shown when no auth error) */}
+            {credStatus?.configured && !credStatus.authError && (
               <div className={`flex items-center gap-3 p-3 border font-mono text-xs ${isConnected ? "border-green-500/30 bg-green-500/5 text-green-400" : "border-yellow-500/30 bg-yellow-500/5 text-yellow-400"}`}>
                 {isConnected
                   ? <CheckCircle2 className="h-4 w-4 flex-shrink-0" />

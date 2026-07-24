@@ -57,26 +57,35 @@ const clientUuid = randomUUID();
 // Cookie jar to persist session cookies across requests
 let sessionCookies: string[] = [];
 
+// Circuit breaker: after a 401, stop retrying for AUTH_BACKOFF_MS
+const AUTH_BACKOFF_MS = 5 * 60 * 1000; // 5 minutes
+let authFailedAt: number | null = null;
+
 // In-memory credential override (takes priority over env vars)
 let credentialOverride: { email: string; password: string } | null = null;
 
 export function setCredentials(email: string, password: string): void {
   credentialOverride = { email, password };
-  // Force session re-init on next request
+  // Force session re-init on next request and clear any auth failure backoff
   sessionExpiry = null;
   sessionCookies = [];
+  authFailedAt = null;
 }
 
-export function getCredentialsStatus(): { configured: boolean; email: string | null; source: "override" | "env" | "none"; sessionActive: boolean } {
+export function getCredentialsStatus(): { configured: boolean; email: string | null; source: "override" | "env" | "none"; sessionActive: boolean; authError: boolean; authErrorRetrySec: number | null } {
+  const sessionActive = !!(sessionExpiry && sessionExpiry > Date.now());
+  const authError = !!(authFailedAt && Date.now() - authFailedAt < AUTH_BACKOFF_MS);
+  const authErrorRetrySec = authError && authFailedAt ? Math.ceil((AUTH_BACKOFF_MS - (Date.now() - authFailedAt)) / 1000) : null;
+
   if (credentialOverride) {
-    return { configured: true, email: credentialOverride.email, source: "override", sessionActive: !!(sessionExpiry && sessionExpiry > Date.now()) };
+    return { configured: true, email: credentialOverride.email, source: "override", sessionActive, authError, authErrorRetrySec };
   }
   const email = process.env.TILE_EMAIL;
   const password = process.env.TILE_PASSWORD;
   if (email && password) {
-    return { configured: true, email, source: "env", sessionActive: !!(sessionExpiry && sessionExpiry > Date.now()) };
+    return { configured: true, email, source: "env", sessionActive, authError, authErrorRetrySec };
   }
-  return { configured: false, email: null, source: "none", sessionActive: false };
+  return { configured: false, email: null, source: "none", sessionActive: false, authError, authErrorRetrySec };
 }
 
 function getHeaders(extra: Record<string, string> = {}): Record<string, string> {
@@ -140,6 +149,8 @@ async function tileRequest(
     const text = await resp.text();
     logger.warn({ status: resp.status, url, text }, "Tile API error response");
     if (resp.status === 401) {
+      authFailedAt = Date.now();
+      sessionExpiry = null;
       throw new Error("Invalid Tile credentials");
     }
     throw new Error(`Tile API error ${resp.status}: ${text}`);
@@ -187,6 +198,10 @@ export async function initSession(): Promise<void> {
 }
 
 async function ensureSession(): Promise<void> {
+  if (authFailedAt && Date.now() - authFailedAt < AUTH_BACKOFF_MS) {
+    const waitSec = Math.ceil((AUTH_BACKOFF_MS - (Date.now() - authFailedAt)) / 1000);
+    throw new Error(`Tile credentials are invalid. Retrying in ${waitSec}s to avoid account lockout. Update your credentials in Settings.`);
+  }
   if (!sessionExpiry || sessionExpiry <= Date.now()) {
     await initSession();
   }
