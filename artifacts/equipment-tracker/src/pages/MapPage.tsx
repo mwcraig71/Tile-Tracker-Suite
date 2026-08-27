@@ -201,8 +201,8 @@ export default function MapPage() {
         zoomControl={true}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          url={`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png${import.meta.env.VITE_CARTO_API_KEY ? `?api_key=${encodeURIComponent(import.meta.env.VITE_CARTO_API_KEY)}` : ""}`}
         />
         {!targetUuid && <MapController bounds={bounds} />}
         <FlyToSelected selected={selected} />
