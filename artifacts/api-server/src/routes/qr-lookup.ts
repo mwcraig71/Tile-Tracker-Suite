@@ -3,6 +3,7 @@ import { db, equipmentTable, qrScansTable, equipmentLogsTable } from "@workspace
 import { eq, or, desc } from "drizzle-orm";
 import { logger } from "../lib/logger";
 import { getTiles } from "../lib/tile-client";
+import { filterVisibleTiles } from "../lib/tile-visibility";
 
 export const qrLookupRouter = Router();
 
@@ -71,7 +72,7 @@ qrLookupRouter.get("/", async (req, res) => {
     let tile = null;
     if (equipment.tileUuid) {
       try {
-        const tiles = await getTiles();
+        const tiles = await filterVisibleTiles(await getTiles());
         tile = tiles.find(t => t.uuid === equipment.tileUuid) ?? null;
       } catch {
         // Tile data is optional

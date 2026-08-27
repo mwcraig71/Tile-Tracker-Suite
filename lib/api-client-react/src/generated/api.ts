@@ -39,7 +39,9 @@ import type {
   QrScan,
   ScanInfo,
   ScanLocationInput,
-  TileDevice
+  TileDevice,
+  TileVisibility,
+  TileVisibilityUpdate
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1637,6 +1639,153 @@ export function useGetDashboardSummary<TData = Awaited<ReturnType<typeof getDash
 
 
 
+
+export const getGetTileVisibilityUrl = () => {
+
+
+
+
+  return `/api/settings/tile-visibility`
+}
+
+/**
+ * @summary Get Tile visibility privacy settings
+ */
+export const getTileVisibility = async ( options?: RequestInit): Promise<TileVisibility> => {
+
+  return customFetch<TileVisibility>(getGetTileVisibilityUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTileVisibilityQueryKey = () => {
+    return [
+    `/api/settings/tile-visibility`
+    ] as const;
+    }
+
+
+export const getGetTileVisibilityQueryOptions = <TData = Awaited<ReturnType<typeof getTileVisibility>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTileVisibility>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTileVisibilityQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTileVisibility>>> = ({ signal }) => getTileVisibility({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTileVisibility>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTileVisibilityQueryResult = NonNullable<Awaited<ReturnType<typeof getTileVisibility>>>
+export type GetTileVisibilityQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get Tile visibility privacy settings
+ */
+
+export function useGetTileVisibility<TData = Awaited<ReturnType<typeof getTileVisibility>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTileVisibility>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTileVisibilityQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateTileVisibilityUrl = () => {
+
+
+
+
+  return `/api/settings/tile-visibility`
+}
+
+/**
+ * @summary Update Tile visibility privacy settings
+ */
+export const updateTileVisibility = async (tileVisibilityUpdate: TileVisibilityUpdate, options?: RequestInit): Promise<TileVisibility> => {
+
+  return customFetch<TileVisibility>(getUpdateTileVisibilityUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(tileVisibilityUpdate)
+  }
+);}
+
+
+
+
+export const getUpdateTileVisibilityMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTileVisibility>>, TError,{data: BodyType<TileVisibilityUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateTileVisibility>>, TError,{data: BodyType<TileVisibilityUpdate>}, TContext> => {
+
+const mutationKey = ['updateTileVisibility'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateTileVisibility>>, {data: BodyType<TileVisibilityUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateTileVisibility(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateTileVisibilityMutationResult = NonNullable<Awaited<ReturnType<typeof updateTileVisibility>>>
+    export type UpdateTileVisibilityMutationBody = BodyType<TileVisibilityUpdate>
+    export type UpdateTileVisibilityMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Update Tile visibility privacy settings
+ */
+export const useUpdateTileVisibility = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTileVisibility>>, TError,{data: BodyType<TileVisibilityUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateTileVisibility>>,
+        TError,
+        {data: BodyType<TileVisibilityUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateTileVisibilityMutationOptions(options));
+    }
 
 export const getGetScanInfoUrl = (token: string,) => {
 

@@ -22,7 +22,7 @@ function calcNextDue(lastDone: Date | null, frequencyDays: number): Date {
 // GET /api/equipment/:id/maintenance
 maintenanceRouter.get("/", async (req, res) => {
   try {
-    const equipmentId = Number(req.params.id);
+    const equipmentId = Number((req.params as unknown as { id: string }).id);
     const rows = await db
       .select()
       .from(maintenanceSchedulesTable)
@@ -38,7 +38,7 @@ maintenanceRouter.get("/", async (req, res) => {
 // POST /api/equipment/:id/maintenance
 maintenanceRouter.post("/", async (req, res) => {
   try {
-    const equipmentId = Number(req.params.id);
+    const equipmentId = Number((req.params as unknown as { id: string }).id);
     const { title, description, frequencyDays, lastDoneDate, nextDueDate, notes } = req.body;
     if (!title || !frequencyDays) {
       res.status(400).json({ error: "title and frequencyDays are required" });
@@ -66,7 +66,7 @@ maintenanceRouter.post("/", async (req, res) => {
 // PUT /api/equipment/:id/maintenance/:scheduleId
 maintenanceRouter.put("/:scheduleId", async (req, res) => {
   try {
-    const equipmentId = Number(req.params.id);
+    const equipmentId = Number((req.params as unknown as { id: string }).id);
     const scheduleId = Number(req.params.scheduleId);
     const { title, description, frequencyDays, lastDoneDate, nextDueDate, notes, isActive } = req.body;
     const parsedLast = parseDate(lastDoneDate);
@@ -102,7 +102,7 @@ maintenanceRouter.put("/:scheduleId", async (req, res) => {
 // POST /api/equipment/:id/maintenance/:scheduleId/complete
 maintenanceRouter.post("/:scheduleId/complete", async (req, res) => {
   try {
-    const equipmentId = Number(req.params.id);
+    const equipmentId = Number((req.params as unknown as { id: string }).id);
     const scheduleId = Number(req.params.scheduleId);
     const doneDateRaw = req.body?.doneDate;
     const doneDate = parseDate(doneDateRaw) ?? new Date();
@@ -133,7 +133,7 @@ maintenanceRouter.post("/:scheduleId/complete", async (req, res) => {
 // DELETE /api/equipment/:id/maintenance/:scheduleId
 maintenanceRouter.delete("/:scheduleId", async (req, res) => {
   try {
-    const equipmentId = Number(req.params.id);
+    const equipmentId = Number((req.params as unknown as { id: string }).id);
     const scheduleId = Number(req.params.scheduleId);
     await db.delete(maintenanceSchedulesTable).where(and(
       eq(maintenanceSchedulesTable.id, scheduleId),

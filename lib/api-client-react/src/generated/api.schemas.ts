@@ -13,6 +13,17 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface TileVisibility {
+  hideExisting: boolean;
+  hiddenTileCount: number;
+  /** @nullable */
+  snapshotAt: string | null;
+}
+
+export interface TileVisibilityUpdate {
+  hideExisting: boolean;
+}
+
 export interface Equipment {
   id: number;
   /** @nullable */

@@ -27,3 +27,5 @@ export * from './qrScan';
 export * from './scanInfo';
 export * from './scanLocationInput';
 export * from './tileDevice';
+export * from './tileVisibility';
+export * from './tileVisibilityUpdate';

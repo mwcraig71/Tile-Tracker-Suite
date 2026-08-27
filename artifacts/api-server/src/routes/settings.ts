@@ -1,6 +1,10 @@
 import { Router } from "express";
-import { setCredentials, getCredentialsStatus, initSession } from "../lib/tile-client";
+import { setCredentials, getCredentialsStatus, initSession, getTiles } from "../lib/tile-client";
 import { logger } from "../lib/logger";
+import {
+  getTileVisibilityStatus,
+  saveTileVisibilitySnapshot,
+} from "../lib/tile-visibility";
 
 export const settingsRouter = Router();
 
@@ -31,5 +35,38 @@ settingsRouter.post("/credentials", async (req, res) => {
     logger.warn({ err }, "Tile credential test failed");
     const message = err instanceof Error ? err.message : "Authentication failed";
     res.status(401).json({ error: message });
+  }
+});
+
+settingsRouter.get("/tile-visibility", async (_req, res) => {
+  try {
+    res.json(await getTileVisibilityStatus());
+  } catch (err) {
+    logger.error({ err }, "Failed to get Tile visibility settings");
+    res.status(500).json({ error: "Failed to get Tile visibility settings" });
+  }
+});
+
+settingsRouter.post("/tile-visibility", async (req, res) => {
+  const { hideExisting } = req.body as { hideExisting?: boolean };
+  if (typeof hideExisting !== "boolean") {
+    res.status(400).json({ error: "hideExisting must be a boolean" });
+    return;
+  }
+
+  try {
+    // Snapshot only after a successful live Tile fetch. This prevents an
+    // upstream/auth failure from enabling privacy mode with an empty list.
+    const tileUuids = hideExisting
+      ? (await getTiles()).map((tile) => tile.uuid)
+      : undefined;
+    res.json(await saveTileVisibilitySnapshot(hideExisting, tileUuids));
+  } catch (err) {
+    logger.error({ err }, "Failed to update Tile visibility settings");
+    res.status(502).json({
+      error: hideExisting
+        ? "Could not fetch current Tiles to create the privacy snapshot."
+        : "Failed to update Tile visibility settings.",
+    });
   }
 });

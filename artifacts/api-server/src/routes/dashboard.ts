@@ -2,6 +2,7 @@ import { Router } from "express";
 import { getTiles } from "../lib/tile-client";
 import { db, equipmentTable } from "@workspace/db";
 import { logger } from "../lib/logger";
+import { filterVisibleTiles } from "../lib/tile-visibility";
 
 export const dashboardRouter = Router();
 
@@ -11,7 +12,7 @@ dashboardRouter.get("/summary", async (_req, res) => {
     // whole dashboard — QR/RFID-only equipment still exists without it.
     let tiles: Awaited<ReturnType<typeof getTiles>> = [];
     try {
-      tiles = await getTiles();
+      tiles = await filterVisibleTiles(await getTiles());
     } catch (err) {
       logger.warn({ err }, "Dashboard: Tile data unavailable, continuing without it");
     }

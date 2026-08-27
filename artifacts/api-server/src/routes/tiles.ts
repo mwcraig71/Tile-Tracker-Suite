@@ -3,12 +3,13 @@ import { getTiles, getTileHistory } from "../lib/tile-client";
 import { logger } from "../lib/logger";
 import { db, equipmentTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { filterVisibleTiles, isTileVisible } from "../lib/tile-visibility";
 
 export const tilesRouter = Router();
 
 tilesRouter.get("/", async (_req, res) => {
   try {
-    const tiles = await getTiles();
+    const tiles = await filterVisibleTiles(await getTiles());
 
     // Fetch all equipment records and attach them
     const allEquipment = await db.select().from(equipmentTable);
@@ -37,6 +38,10 @@ tilesRouter.get("/", async (_req, res) => {
 tilesRouter.get("/:tileUuid/history", async (req, res) => {
   try {
     const { tileUuid } = req.params;
+    if (!(await isTileVisible(tileUuid))) {
+      res.status(404).json({ error: "Tile not found" });
+      return;
+    }
     const history = await getTileHistory(tileUuid);
     res.json(history);
   } catch (err) {

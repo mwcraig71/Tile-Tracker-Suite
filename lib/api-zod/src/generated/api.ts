@@ -504,6 +504,30 @@ export const GetDashboardSummaryResponse = zod.object({
 
 
 /**
+ * @summary Get Tile visibility privacy settings
+ */
+export const GetTileVisibilityResponse = zod.object({
+  "hideExisting": zod.boolean(),
+  "hiddenTileCount": zod.number(),
+  "snapshotAt": zod.string().nullable()
+})
+
+
+/**
+ * @summary Update Tile visibility privacy settings
+ */
+export const UpdateTileVisibilityBody = zod.object({
+  "hideExisting": zod.boolean()
+})
+
+export const UpdateTileVisibilityResponse = zod.object({
+  "hideExisting": zod.boolean(),
+  "hiddenTileCount": zod.number(),
+  "snapshotAt": zod.string().nullable()
+})
+
+
+/**
  * @summary Get equipment info by QR token (public)
  */
 export const GetScanInfoParams = zod.object({
