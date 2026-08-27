@@ -13,6 +13,14 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface LoginRequest {
+  password: string;
+}
+
+export interface AuthSession {
+  authenticated: boolean;
+}
+
 export interface TileVisibility {
   hideExisting: boolean;
   hiddenTileCount: number;

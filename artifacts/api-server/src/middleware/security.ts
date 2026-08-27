@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import { logger } from "../lib/logger";
+import { hasValidSession, isSessionConfigured } from "../lib/session";
 
 // ── Security headers ─────────────────────────────────────────────────────────
 
@@ -57,6 +58,7 @@ export function rateLimit(options: { windowMs: number; max: number; name: string
 
 const PUBLIC_PATHS: Array<{ method?: string; pattern: RegExp }> = [
   { pattern: /^\/healthz$/ },
+  { pattern: /^\/auth\/(?:login|session|logout)$/ },
   // The QR scan flow is intentionally public: anyone who scans a printed QR
   // label can view basic equipment info and report a GPS location.
   { pattern: /^\/scan\/[^/]+$/ },
@@ -75,15 +77,67 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
+function providedApiKey(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  const bearer = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+  const headerKey = req.headers["x-api-key"];
+  return bearer ?? (typeof headerKey === "string" ? headerKey : null);
+}
+
+export function hasValidApiKey(req: Request): boolean {
+  const configuredKey = process.env.APP_API_KEY;
+  const provided = providedApiKey(req);
+  return Boolean(configuredKey && provided && safeEqual(provided, configuredKey));
+}
+
+function firstHeaderValue(value: string | undefined): string | null {
+  return value?.split(",", 1)[0]?.trim() || null;
+}
+
+function configuredOrigins(): Set<string> {
+  return new Set(
+    (process.env.ALLOWED_ORIGINS ?? "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  );
+}
+
 /**
- * Gate every /api route behind a shared API key.
+ * Cookie-authenticated writes need an origin check because Replit's routing
+ * proxy may rewrite SameSite=Lax cookies to SameSite=None; Secure.
+ */
+export function hasTrustedMutationOrigin(req: Request): boolean {
+  const fetchSite = req.get("sec-fetch-site");
+  if (fetchSite === "same-origin" || fetchSite === "none") return true;
+  if (fetchSite === "cross-site") return false;
+
+  const origin = req.get("origin");
+  if (!origin) return false;
+
+  const allowed = configuredOrigins();
+  if (allowed.has(origin)) return true;
+
+  const forwardedHost = firstHeaderValue(req.get("x-forwarded-host"));
+  const host = forwardedHost ?? req.get("host");
+  const forwardedProtocol = firstHeaderValue(req.get("x-forwarded-proto"));
+  const protocol = forwardedProtocol ?? req.protocol;
+  return Boolean(host && origin === `${protocol}://${host}`);
+}
+
+function isReadOnlyMethod(method: string): boolean {
+  return method === "GET" || method === "HEAD" || method === "OPTIONS";
+}
+
+/**
+ * Gate every /api route behind a shared API key or signed browser session.
  *
- * The key is supplied via the APP_API_KEY environment variable (Replit
- * secret). Clients send it as `Authorization: Bearer <key>` or `X-API-Key`.
+ * The legacy key is supplied via APP_API_KEY. Browser clients can instead
+ * authenticate with the signed HTTP-only session created by /auth/login.
  *
- * Fails closed in production: if APP_API_KEY is not configured, all
- * non-public routes return 503 rather than running wide open. In
- * development the gate is bypassed with a loud warning.
+ * Fails closed in production when neither authentication path can be
+ * validated. In development only, a missing legacy API key keeps the
+ * previous bypass behavior with a loud warning.
  */
 export function requireApiKey(req: Request, res: Response, next: NextFunction): void {
   if (isPublic(req)) {
@@ -91,12 +145,29 @@ export function requireApiKey(req: Request, res: Response, next: NextFunction): 
     return;
   }
 
-  const configuredKey = process.env.APP_API_KEY;
+  if (hasValidApiKey(req)) {
+    next();
+    return;
+  }
 
+  if (hasValidSession(req)) {
+    if (!isReadOnlyMethod(req.method) && !hasTrustedMutationOrigin(req)) {
+      res.status(403).json({ error: "Forbidden: invalid request origin." });
+      return;
+    }
+    next();
+    return;
+  }
+
+  const configuredKey = process.env.APP_API_KEY;
   if (!configuredKey) {
+    if (isSessionConfigured()) {
+      res.status(401).json({ error: "Unauthorized: missing or invalid credentials." });
+      return;
+    }
     if (process.env.NODE_ENV === "production") {
       res.status(503).json({
-        error: "Server is not configured: APP_API_KEY is not set.",
+        error: "Server is not configured: no authentication method is available.",
       });
       return;
     }
@@ -105,17 +176,7 @@ export function requireApiKey(req: Request, res: Response, next: NextFunction): 
     return;
   }
 
-  const authHeader = req.headers.authorization;
-  const bearer = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
-  const headerKey = req.headers["x-api-key"];
-  const provided = bearer ?? (typeof headerKey === "string" ? headerKey : null);
-
-  if (!provided || !safeEqual(provided, configuredKey)) {
-    res.status(401).json({ error: "Unauthorized: missing or invalid API key." });
-    return;
-  }
-
-  next();
+  res.status(401).json({ error: "Unauthorized: missing or invalid credentials." });
 }
 
 let warnedMissingKey = false;

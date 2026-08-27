@@ -17,6 +17,34 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary Start a shared-password browser session
+ */
+export const LoginBody = zod.object({
+  "password": zod.string()
+})
+
+export const LoginResponse = zod.object({
+  "authenticated": zod.boolean()
+})
+
+
+/**
+ * @summary Check the current browser session
+ */
+export const GetSessionResponse = zod.object({
+  "authenticated": zod.boolean()
+})
+
+
+/**
+ * @summary End the current browser session
+ */
+export const LogoutResponse = zod.object({
+  "authenticated": zod.boolean()
+})
+
+
+/**
  * @summary Get all Tiles
  */
 export const GetTilesResponseItem = zod.object({

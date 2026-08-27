@@ -4,7 +4,7 @@ import App from "./App";
 import { getAppKey } from "./lib/app-key";
 import "./index.css";
 
-// Attach the app access key (Settings → App Access Key) to every API call.
+// Keep legacy API-key support while browser sessions authenticate via cookie.
 setAuthTokenGetter(() => getAppKey());
 
 createRoot(document.getElementById("root")!).render(<App />);

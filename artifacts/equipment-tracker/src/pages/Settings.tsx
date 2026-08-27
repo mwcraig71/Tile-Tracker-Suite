@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RefreshCw, Server, AlertCircle, CheckCircle2, Wifi, WifiOff, Eye, EyeOff, KeyRound, Loader2, BookOpen, Bluetooth, QrCode, Radio, Map, Package, ScanLine, ChevronDown, ChevronUp, ShieldAlert, UserRoundX } from "lucide-react";
+import { RefreshCw, Server, AlertCircle, CheckCircle2, Wifi, WifiOff, Eye, EyeOff, KeyRound, Loader2, BookOpen, Bluetooth, QrCode, Radio, Map, Package, ScanLine, ChevronDown, ChevronUp, ShieldAlert, UserRoundX, LogOut } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { getAppKey, setAppKey, authHeaders } from "@/lib/app-key";
@@ -45,13 +45,14 @@ export default function Settings() {
   const [appKeyInput, setAppKeyInput] = useState("");
   const [showAppKey, setShowAppKey] = useState(false);
   const [appKeySet, setAppKeySet] = useState(() => !!getAppKey());
+  const [loggingOut, setLoggingOut] = useState(false);
   const [tileVisibility, setTileVisibility] = useState<Awaited<ReturnType<typeof getTileVisibility>> | null>(null);
   const [visibilityLoading, setVisibilityLoading] = useState(true);
   const [visibilityLoadError, setVisibilityLoadError] = useState(false);
   const [visibilitySaving, setVisibilitySaving] = useState(false);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/settings/credentials`, { headers: authHeaders() })
+    fetch(`${API_BASE}/api/settings/credentials`, { headers: authHeaders(), credentials: "include" })
       .then((r) => r.json())
       .then((d) => setCredStatus(d))
       .catch(() => setCredStatus(null));
@@ -77,6 +78,7 @@ export default function Settings() {
     try {
       const res = await fetch(`${API_BASE}/api/settings/credentials`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ email: email.trim(), password: password.trim() }),
       });
@@ -115,6 +117,23 @@ export default function Settings() {
         : "This device will no longer authenticate.",
     });
     await queryClient.invalidateQueries();
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Could not sign out.");
+      // End both authentication paths on this browser for a consistent sign out.
+      setAppKey(null);
+      window.location.reload();
+    } catch {
+      toast({ title: "Sign Out Failed", description: "Could not reach the server.", variant: "destructive" });
+      setLoggingOut(false);
+    }
   };
 
   const handleRefresh = async () => {
@@ -171,16 +190,16 @@ export default function Settings() {
 
       <div className="grid gap-4 md:gap-6">
 
-        {/* App Access Key */}
+        {/* Legacy App Access Key */}
         <Card className="border-primary/20 bg-card rounded-none">
           <CardHeader className="border-b border-border bg-muted/30 py-3 px-4">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="font-mono uppercase tracking-wider text-xs md:text-sm flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4" /> App Access Key
+                  <CardTitle className="font-mono uppercase tracking-wider text-xs md:text-sm flex items-center gap-2">
+                   <ShieldCheck className="h-4 w-4" /> Legacy App Access Key
                 </CardTitle>
                 <CardDescription className="font-mono text-xs mt-0.5">
-                  Required to use this app. Matches the APP_API_KEY secret on the server.
+                   Optional compatibility key for existing devices and scripts. New browsers use the shared-password sign-in.
                 </CardDescription>
               </div>
               <div className="flex items-center gap-1.5 font-mono text-xs">
@@ -219,6 +238,21 @@ export default function Settings() {
                 <KeyRound className="h-4 w-4" /> Save Key
               </Button>
             </form>
+            <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="font-mono text-xs text-muted-foreground">
+                Browser sessions use a secure HTTP-only cookie and do not store your password.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="w-full flex-shrink-0 rounded-none font-mono uppercase tracking-wider sm:w-auto"
+              >
+                {loggingOut ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+                {loggingOut ? "Signing out..." : "Sign out"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
 

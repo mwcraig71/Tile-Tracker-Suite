@@ -10,10 +10,12 @@ import { qrLookupRouter } from "./qr-lookup";
 import { settingsRouter } from "./settings";
 import { seedRouter } from "./seed";
 import { maintenanceRouter, allMaintenanceRouter } from "./maintenance";
+import { authRouter } from "./auth";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use("/auth", authRouter);
 router.use("/tiles", tilesRouter);
 router.use("/equipment", equipmentRouter);
 router.use("/equipment/:id/scans", equipmentScansRouter);

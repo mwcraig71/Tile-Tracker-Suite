@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './authSession';
 export * from './categoryCount';
 export * from './componentInput';
 export * from './componentLog';
@@ -21,6 +22,7 @@ export * from './equipmentUpdate';
 export * from './errorResponse';
 export * from './healthStatus';
 export * from './locationPoint';
+export * from './loginRequest';
 export * from './qrLookupParams';
 export * from './qrLookupResult';
 export * from './qrScan';

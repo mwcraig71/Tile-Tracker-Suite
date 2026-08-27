@@ -1,1 +1,2 @@
 - [Tile API Field Names](tile-api-field-names.md) — Tile detail endpoint uses `tile_uuid` not `uuid`; tile states use `tile_id`
+- [Session cookie proxy behavior](session-cookie-proxy.md) — Replit routing can rewrite SameSite cookies; cookie-authenticated writes need server-side origin checks.
