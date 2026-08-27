@@ -58,7 +58,7 @@ export default function LoginPage({ onAuthenticated }: LoginPageProps) {
 
         <div className="p-5 md:p-6 space-y-5">
           <div className="space-y-1.5">
-            <h1 className="font-mono text-lg uppercase tracking-wider text-foreground">Sign in to FieldTrack</h1>
+            <h1 className="font-mono text-lg uppercase tracking-wider text-foreground">Log in to FieldTrack</h1>
             <p className="font-mono text-xs leading-relaxed text-muted-foreground">
               Enter the shared app password to access equipment, Tile locations, and maintenance records.
             </p>
@@ -108,7 +108,7 @@ export default function LoginPage({ onAuthenticated }: LoginPageProps) {
               className="h-11 w-full rounded-none font-mono uppercase tracking-wider"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-              {submitting ? "Signing in..." : "Sign in"}
+              {submitting ? "Logging in..." : "Log in"}
             </Button>
           </form>
 
