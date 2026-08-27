@@ -9,16 +9,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Equipment } from "@workspace/api-client-react";
-import { useCreateEquipment, useUpdateEquipment, useDeleteEquipment } from "@workspace/api-client-react";
+import { useCreateEquipment, useUpdateEquipment, useDeleteEquipment, useGetTiles, getGetTilesQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Camera, QrCode, X, Nfc } from "lucide-react";
+import { Trash2, Camera, QrCode, X, Nfc, Bluetooth, Loader2 } from "lucide-react";
 import { EQUIPMENT_CATEGORIES } from "@/lib/categories";
 import { QrScannerCamera } from "@/components/QrScannerCamera";
 import { NfcScanButton } from "@/components/NfcScanButton";
 
 const formSchema = z.object({
+  tileUuid: z.string().nullable().optional(),
   label: z.string().min(1, "Label is required"),
   category: z.enum(EQUIPMENT_CATEGORIES),
   description: z.string().optional(),
@@ -52,6 +53,12 @@ export function EquipmentFormDialog({ tileUuid, existingEquipment, trigger, open
   const createMutation = useCreateEquipment();
   const updateMutation = useUpdateEquipment();
   const deleteMutation = useDeleteEquipment();
+  const { data: availableTiles = [], isLoading: tilesLoading, isError: tilesError } = useGetTiles({
+    query: {
+      queryKey: getGetTilesQueryKey(),
+      enabled: open && !!existingEquipment,
+    },
+  });
 
   function toDateInputValue(iso?: string | null) {
     if (!iso) return "";
@@ -61,6 +68,7 @@ export function EquipmentFormDialog({ tileUuid, existingEquipment, trigger, open
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      tileUuid: existingEquipment?.tileUuid ?? tileUuid ?? null,
       label: existingEquipment?.label || "",
       category: (existingEquipment?.category as any) || "Other",
       description: existingEquipment?.description || "",
@@ -141,7 +149,7 @@ export function EquipmentFormDialog({ tileUuid, existingEquipment, trigger, open
               size="sm"
               className="font-mono text-xs uppercase tracking-wider rounded-none"
             >
-              {existingEquipment ? "Edit Details" : "Add Equipment"}
+              {existingEquipment ? (existingEquipment.tileUuid ? "Edit Details" : "Link Tile") : "Add Equipment"}
             </Button>
           )}
         </DialogTrigger>
@@ -165,6 +173,81 @@ export function EquipmentFormDialog({ tileUuid, existingEquipment, trigger, open
 
               {/* ── Details tab ── */}
               <TabsContent value="details" className="space-y-4 mt-0">
+                {existingEquipment && (
+                  <FormField
+                    control={form.control}
+                    name="tileUuid"
+                    render={({ field }) => {
+                      const currentUuid = field.value ?? null;
+                      const currentTileIsUnavailable = !!currentUuid && !availableTiles.some(tile => tile.uuid === currentUuid);
+                      return (
+                        <FormItem>
+                          <FormLabel className="font-mono text-xs uppercase flex items-center gap-1.5">
+                            <Bluetooth className="h-3.5 w-3.5 text-primary" /> Tile Tracker
+                          </FormLabel>
+                          <Select
+                            value={field.value || "__no_tile__"}
+                            onValueChange={value => field.onChange(value === "__no_tile__" ? null : value)}
+                            disabled={tilesLoading || !!tilesError}
+                          >
+                            <FormControl>
+                              <SelectTrigger
+                                className="font-mono text-sm bg-background rounded-none border-border"
+                                data-testid="select-equipment-tile"
+                              >
+                                {tilesLoading ? (
+                                  <span className="flex items-center gap-2 text-muted-foreground">
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading Tiles…
+                                  </span>
+                                ) : (
+                                  <SelectValue placeholder="Select a Tile" />
+                                )}
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent className="rounded-none font-mono">
+                              <SelectItem value="__no_tile__" className="font-mono text-sm">
+                                No Tile linked
+                              </SelectItem>
+                              {currentTileIsUnavailable && (
+                                <SelectItem value={currentUuid} className="font-mono text-sm">
+                                  Currently linked Tile · {currentUuid.slice(0, 8)}…
+                                </SelectItem>
+                              )}
+                              {availableTiles.map(tile => {
+                                const occupiedByOtherAsset = !!tile.equipment && tile.uuid !== existingEquipment.tileUuid;
+                                return (
+                                  <SelectItem
+                                    key={tile.uuid}
+                                    value={tile.uuid}
+                                    disabled={occupiedByOtherAsset}
+                                    className="font-mono text-sm"
+                                  >
+                                    {tile.name || "Unnamed Tile"} · {tile.uuid.slice(0, 8)}…
+                                    {occupiedByOtherAsset ? " — already linked" : ""}
+                                  </SelectItem>
+                                );
+                              })}
+                            </SelectContent>
+                          </Select>
+                          {tilesError ? (
+                            <p className="font-mono text-xs text-destructive">
+                              Tile list unavailable. Check the Tile account in Settings.
+                            </p>
+                          ) : availableTiles.length > 0 ? (
+                            <p className="font-mono text-xs text-muted-foreground">
+                              Choose an available Tile to start tracking this asset. Existing links can be removed here.
+                            </p>
+                          ) : (
+                            <p className="font-mono text-xs text-muted-foreground">
+                              No Tiles available. Connect the Tile account in Settings, then reopen this editor.
+                            </p>
+                          )}
+                        </FormItem>
+                      );
+                    }}
+                  />
+                )}
+
                 <FormField
                   control={form.control}
                   name="label"
