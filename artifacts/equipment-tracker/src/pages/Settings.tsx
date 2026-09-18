@@ -3,19 +3,15 @@ import {
   useHealthCheck,
   getHealthCheckQueryKey,
   getGetTilesQueryKey,
-  getTileVisibility,
-  updateTileVisibility,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RefreshCw, Server, AlertCircle, CheckCircle2, Wifi, WifiOff, Eye, EyeOff, KeyRound, Loader2, BookOpen, Bluetooth, QrCode, Radio, Map, Package, ScanLine, ChevronDown, ChevronUp, ShieldAlert, UserRoundX } from "lucide-react";
+import { RefreshCw, Server, AlertCircle, CheckCircle2, Wifi, WifiOff, Eye, EyeOff, KeyRound, Loader2, BookOpen, Bluetooth, QrCode, Radio, Map, Package, ScanLine, ChevronDown, ChevronUp, ShieldAlert } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { authHeaders } from "@/lib/app-key";
-import { ShieldCheck } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
 
 const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -42,29 +38,12 @@ export default function Settings() {
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [tileVisibility, setTileVisibility] = useState<Awaited<ReturnType<typeof getTileVisibility>> | null>(null);
-  const [visibilityLoading, setVisibilityLoading] = useState(true);
-  const [visibilityLoadError, setVisibilityLoadError] = useState(false);
-  const [visibilitySaving, setVisibilitySaving] = useState(false);
 
   useEffect(() => {
     fetch(`${API_BASE}/api/settings/credentials`, { headers: authHeaders(), credentials: "include" })
       .then((r) => r.json())
       .then((d) => setCredStatus(d))
       .catch(() => setCredStatus(null));
-  }, []);
-
-  useEffect(() => {
-    getTileVisibility({ headers: authHeaders() })
-      .then((data) => {
-        setTileVisibility(data);
-        setVisibilityLoadError(false);
-      })
-      .catch(() => {
-        setTileVisibility(null);
-        setVisibilityLoadError(true);
-      })
-      .finally(() => setVisibilityLoading(false));
   }, []);
 
   const handleSaveCredentials = async (e: React.FormEvent) => {
@@ -110,33 +89,6 @@ export default function Settings() {
       toast({ title: "Sync Failed", description: "Could not contact Tile API.", variant: "destructive" });
     } finally {
       setSyncing(false);
-    }
-  };
-
-  const handleTileVisibilityChange = async (hideExisting: boolean) => {
-    setVisibilitySaving(true);
-    try {
-      const data = await updateTileVisibility(
-        { hideExisting },
-        { headers: authHeaders() },
-      );
-      setTileVisibility(data);
-      await queryClient.invalidateQueries({ queryKey: getGetTilesQueryKey() });
-      await queryClient.invalidateQueries();
-      toast({
-        title: hideExisting ? "Personal Tiles Hidden" : "Tile Visibility Restored",
-        description: hideExisting
-          ? `${data.hiddenTileCount} existing Tile${data.hiddenTileCount === 1 ? "" : "s"} hidden. New Tiles will still appear.`
-          : "All Tile devices are visible again.",
-      });
-    } catch (err) {
-      toast({
-        title: "Could Not Update Tile Privacy",
-        description: err instanceof Error ? err.message : "Could not create the Tile privacy snapshot.",
-        variant: "destructive",
-      });
-    } finally {
-      setVisibilitySaving(false);
     }
   };
 
@@ -286,72 +238,6 @@ export default function Settings() {
                 </Button>
               </div>
             </form>
-          </CardContent>
-        </Card>
-
-        {/* Tile Privacy */}
-        <Card className="border-primary/20 bg-card rounded-none">
-          <CardHeader className="border-b border-border bg-muted/30 py-3 px-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <CardTitle className="font-mono uppercase tracking-wider text-xs md:text-sm flex items-center gap-2">
-                  <UserRoundX className="h-4 w-4" /> Tile Privacy
-                </CardTitle>
-                <CardDescription className="font-mono text-xs mt-0.5">
-                  Hide your current personal Tiles while allowing new trackers to appear.
-                </CardDescription>
-              </div>
-              {tileVisibility && (
-                <span className={`font-mono text-xs uppercase tracking-wider ${tileVisibility.hideExisting ? "text-green-500" : "text-muted-foreground"}`}>
-                  {tileVisibility.hideExisting ? "Protected" : "Showing All"}
-                </span>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent className="p-4 md:p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="hide-existing-tiles" className="font-mono text-sm uppercase tracking-wider cursor-pointer">
-                  Hide existing/personal Tiles
-                </Label>
-                <p className="font-mono text-xs text-muted-foreground leading-relaxed max-w-2xl">
-                  {tileVisibility?.hideExisting
-                    ? `The app is permanently hiding ${tileVisibility.hiddenTileCount} legacy Tile${tileVisibility.hiddenTileCount === 1 ? "" : "s"}. Red, blue, green, and yellow drone Tiles remain visible.`
-                    : "When enabled, FieldTrack hides the current legacy Tile list permanently, except for red, blue, green, and yellow drone Tiles. New Tiles added afterward remain visible."}
-                </p>
-                {tileVisibility?.snapshotAt && (
-                  <p className="font-mono text-[10px] text-muted-foreground/70 uppercase tracking-wider">
-                    Snapshot saved {new Date(tileVisibility.snapshotAt).toLocaleString()}
-                  </p>
-                )}
-              </div>
-              <Switch
-                id="hide-existing-tiles"
-                checked={tileVisibility?.hideExisting ?? false}
-                onCheckedChange={handleTileVisibilityChange}
-                disabled={!tileVisibility || visibilityLoading || visibilitySaving}
-                aria-label="Hide existing personal Tiles"
-                data-testid="switch-hide-existing-tiles"
-              />
-            </div>
-            {visibilitySaving && (
-              <div className="mt-4 flex items-center gap-2 font-mono text-xs text-primary">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {tileVisibility?.hideExisting ? "Restoring all Tiles..." : "Capturing current Tile list..."}
-              </div>
-            )}
-            {visibilityLoadError && (
-              <div className="mt-4 flex items-start gap-2 border border-yellow-500/30 bg-yellow-500/5 p-3 font-mono text-xs text-yellow-400">
-                <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
-                <span>Tile privacy settings could not be loaded. Save the App Access Key above, then reload this page.</span>
-              </div>
-            )}
-            {tileVisibility?.hideExisting && (
-              <div className="mt-4 flex items-start gap-2 border border-green-500/30 bg-green-500/5 p-3 font-mono text-xs text-green-400">
-                <ShieldCheck className="h-4 w-4 flex-shrink-0 mt-0.5" />
-                <span>Privacy filter is active. Existing personal Tile locations and statuses are excluded from Tile-powered views.</span>
-              </div>
-            )}
           </CardContent>
         </Card>
 
