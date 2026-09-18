@@ -316,8 +316,8 @@ export default function Settings() {
                 </Label>
                 <p className="font-mono text-xs text-muted-foreground leading-relaxed max-w-2xl">
                   {tileVisibility?.hideExisting
-                    ? `The app is hiding ${tileVisibility.hiddenTileCount} Tile${tileVisibility.hiddenTileCount === 1 ? "" : "s"} captured when privacy mode was enabled. Any Tile added afterward remains visible.`
-                    : "When enabled, FieldTrack captures your current Tile list and hides those personal trackers. Any Tile added afterward remains visible."}
+                    ? `The app is permanently hiding ${tileVisibility.hiddenTileCount} legacy Tile${tileVisibility.hiddenTileCount === 1 ? "" : "s"}. Red, blue, green, and yellow drone Tiles remain visible.`
+                    : "When enabled, FieldTrack hides the current legacy Tile list permanently, except for red, blue, green, and yellow drone Tiles. New Tiles added afterward remain visible."}
                 </p>
                 {tileVisibility?.snapshotAt && (
                   <p className="font-mono text-[10px] text-muted-foreground/70 uppercase tracking-wider">

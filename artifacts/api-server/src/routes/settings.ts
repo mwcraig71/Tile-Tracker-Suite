@@ -3,6 +3,7 @@ import { setCredentials, getCredentialsStatus, initSession, getTiles } from "../
 import { logger } from "../lib/logger";
 import {
   getTileVisibilityStatus,
+  isProtectedDroneTile,
   saveTileVisibilitySnapshot,
 } from "../lib/tile-visibility";
 
@@ -58,7 +59,9 @@ settingsRouter.post("/tile-visibility", async (req, res) => {
     // Snapshot only after a successful live Tile fetch. This prevents an
     // upstream/auth failure from enabling privacy mode with an empty list.
     const tileUuids = hideExisting
-      ? (await getTiles()).map((tile) => tile.uuid)
+      ? (await getTiles())
+          .filter((tile) => !isProtectedDroneTile(tile))
+          .map((tile) => tile.uuid)
       : undefined;
     res.json(await saveTileVisibilitySnapshot(hideExisting, tileUuids));
   } catch (err) {

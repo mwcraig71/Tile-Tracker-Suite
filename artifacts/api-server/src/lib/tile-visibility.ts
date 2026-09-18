@@ -3,6 +3,16 @@ import { eq } from "drizzle-orm";
 import type { TileDevice } from "./tile-client";
 
 const SETTINGS_ID = 1;
+const PROTECTED_DRONE_COLORS = new Set(["red", "blue", "green", "yellow"]);
+
+export function isProtectedDroneTile(tile: Pick<TileDevice, "name">): boolean {
+  const normalizedName = tile.name.trim().toLowerCase();
+  if (PROTECTED_DRONE_COLORS.has(normalizedName)) return true;
+
+  const words = new Set(normalizedName.split(/[^a-z]+/).filter(Boolean));
+  return words.has("drone")
+    && Array.from(PROTECTED_DRONE_COLORS).some((color) => words.has(color));
+}
 
 export interface TileVisibilityStatus {
   hideExisting: boolean;
@@ -65,7 +75,22 @@ export async function filterVisibleTiles(
   const settings = await ensureSettingsRow();
   if (!settings.hideExisting) return tiles;
 
-  const hiddenTileUuids = new Set(settings.hiddenTileUuids);
+  const protectedTileUuids = new Set(
+    tiles.filter(isProtectedDroneTile).map((tile) => tile.uuid),
+  );
+  const hiddenTileUuids = new Set(
+    settings.hiddenTileUuids.filter((uuid) => !protectedTileUuids.has(uuid)),
+  );
+
+  // Repair snapshots created before the protected drone exception existed.
+  // Once removed from the hidden list, these four drone Tiles stay visible.
+  if (hiddenTileUuids.size !== settings.hiddenTileUuids.length) {
+    await db
+      .update(tileVisibilitySettingsTable)
+      .set({ hiddenTileUuids: Array.from(hiddenTileUuids) })
+      .where(eq(tileVisibilitySettingsTable.id, SETTINGS_ID));
+  }
+
   return tiles.filter((tile) => !hiddenTileUuids.has(tile.uuid));
 }
 
