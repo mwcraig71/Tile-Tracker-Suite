@@ -10,7 +10,7 @@ import {
   type ColumnFiltersState,
 } from "@tanstack/react-table";
 import * as XLSX from "xlsx";
-import { useListEquipment, useUpdateEquipment } from "@workspace/api-client-react";
+import { useGetTiles, useListEquipment, useUpdateEquipment } from "@workspace/api-client-react";
 import type { Equipment } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -23,7 +23,9 @@ import { ArrowUpDown, ArrowUp, ArrowDown, Download, FileSpreadsheet, Search, X, 
 import { cn } from "@/lib/utils";
 import { EQUIPMENT_CATEGORIES } from "@/lib/categories";
 
-type Row = Equipment;
+type Row = Equipment & {
+  isUnlinkedTile?: boolean;
+};
 
 const CATEGORY_COLOURS: Record<string, string> = {
   Drone: "bg-blue-500/10 text-blue-400 border-blue-500/20",
@@ -42,12 +44,14 @@ function EditableCell({
   column,
   onSave,
   type = "text",
+  editable = true,
 }: {
   value: string | null | undefined;
   rowId: number;
   column: string;
   onSave: (id: number, col: string, val: string) => Promise<void>;
   type?: "text" | "date" | "select";
+  editable?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(initialValue ?? "");
@@ -84,6 +88,18 @@ function EditableCell({
     );
   }
 
+  if (!editable) {
+    return (
+      <div className="px-1.5 py-0.5 -mx-1.5 min-h-[24px]">
+        <span className={cn("font-mono text-xs truncate", !initialValue && "text-muted-foreground/50 italic")}>
+          {type === "date" && initialValue
+            ? new Date(initialValue).toLocaleDateString()
+            : (initialValue || "—")}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div
       className="group flex items-center gap-1 cursor-pointer hover:bg-primary/5 px-1.5 py-0.5 -mx-1.5 rounded-sm min-h-[24px]"
@@ -104,10 +120,12 @@ function EditableCategoryCell({
   value,
   rowId,
   onSave,
+  editable = true,
 }: {
   value: string;
   rowId: number;
   onSave: (id: number, col: string, val: string) => Promise<void>;
+  editable?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(value);
@@ -136,6 +154,14 @@ function EditableCategoryCell({
     );
   }
 
+  if (!editable) {
+    return (
+      <Badge className={cn("font-mono text-xs rounded-none", CATEGORY_COLOURS[value] ?? CATEGORY_COLOURS.Other)}>
+        {value}
+      </Badge>
+    );
+  }
+
   return (
     <Badge
       className={cn("font-mono text-xs rounded-none cursor-pointer hover:opacity-80", CATEGORY_COLOURS[value] ?? CATEGORY_COLOURS.Other)}
@@ -149,7 +175,12 @@ function EditableCategoryCell({
 
 // ---------- Main component ----------
 export default function EquipmentSpreadsheet() {
-  const { data: equipment = [], isLoading } = useListEquipment();
+  const { data: equipment = [], isLoading: equipmentLoading } = useListEquipment();
+  const {
+    data: tiles = [],
+    isLoading: tilesLoading,
+    isError: tilesError,
+  } = useGetTiles();
   const updateEquipment = useUpdateEquipment();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -159,10 +190,39 @@ export default function EquipmentSpreadsheet() {
   const [globalFilter, setGlobalFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
+  const registryRows = useMemo<Row[]>(() => {
+    const linkedTileUuids = new Set(
+      equipment.map((item) => item.tileUuid).filter((uuid): uuid is string => Boolean(uuid)),
+    );
+    const unlinkedTileRows: Row[] = tiles
+      .filter((tile) => !tile.equipment && !linkedTileUuids.has(tile.uuid))
+      .map((tile, index) => ({
+        id: -(index + 1),
+        tileUuid: tile.uuid,
+        qrToken: "",
+        label: tile.name,
+        category: "Uncategorized",
+        description: `Unlinked ${tile.kind || "Tile"} tracker`,
+        serialNumber: null,
+        notes: null,
+        inServiceDate: null,
+        outOfServiceDate: null,
+        createdAt: "",
+        updatedAt: "",
+        isUnlinkedTile: true,
+      }));
+
+    return [...equipment, ...unlinkedTileRows];
+  }, [equipment, tiles]);
+
   const filteredData = useMemo(
-    () => categoryFilter === "all" ? equipment : equipment.filter(e => e.category === categoryFilter),
-    [equipment, categoryFilter]
+    () => categoryFilter === "all"
+      ? registryRows
+      : registryRows.filter((item) => item.category === categoryFilter),
+    [registryRows, categoryFilter]
   );
+
+  const isLoading = equipmentLoading || tilesLoading;
 
   const handleSave = useCallback(async (id: number, col: string, rawVal: string) => {
     const val: Record<string, unknown> = {};
@@ -188,10 +248,22 @@ export default function EquipmentSpreadsheet() {
       size: 200,
       cell: ({ row }) => (
         <div className="flex items-center gap-1.5 min-w-0">
-          <EditableCell value={row.original.label} rowId={row.original.id} column="label" onSave={handleSave} />
-          <Link href={`/equipment/${row.original.id}`}>
-            <ExternalLink className="h-3 w-3 text-muted-foreground hover:text-primary flex-shrink-0" />
-          </Link>
+          <EditableCell
+            value={row.original.label}
+            rowId={row.original.id}
+            column="label"
+            onSave={handleSave}
+            editable={!row.original.isUnlinkedTile}
+          />
+          {row.original.isUnlinkedTile ? (
+            <Badge variant="outline" className="rounded-none border-yellow-500/30 font-mono text-[10px] text-yellow-400">
+              Unlinked Tile
+            </Badge>
+          ) : (
+            <Link href={`/equipment/${row.original.id}`}>
+              <ExternalLink className="h-3 w-3 text-muted-foreground hover:text-primary flex-shrink-0" />
+            </Link>
+          )}
         </div>
       ),
     },
@@ -201,7 +273,12 @@ export default function EquipmentSpreadsheet() {
       header: "Category",
       size: 140,
       cell: ({ row }) => (
-        <EditableCategoryCell value={row.original.category} rowId={row.original.id} onSave={handleSave} />
+        <EditableCategoryCell
+          value={row.original.category}
+          rowId={row.original.id}
+          onSave={handleSave}
+          editable={!row.original.isUnlinkedTile}
+        />
       ),
     },
     {
@@ -210,7 +287,7 @@ export default function EquipmentSpreadsheet() {
       header: "Serial #",
       size: 150,
       cell: ({ row }) => (
-        <EditableCell value={row.original.serialNumber} rowId={row.original.id} column="serialNumber" onSave={handleSave} />
+        <EditableCell value={row.original.serialNumber} rowId={row.original.id} column="serialNumber" onSave={handleSave} editable={!row.original.isUnlinkedTile} />
       ),
     },
     {
@@ -219,7 +296,7 @@ export default function EquipmentSpreadsheet() {
       header: "Description",
       size: 240,
       cell: ({ row }) => (
-        <EditableCell value={row.original.description} rowId={row.original.id} column="description" onSave={handleSave} />
+        <EditableCell value={row.original.description} rowId={row.original.id} column="description" onSave={handleSave} editable={!row.original.isUnlinkedTile} />
       ),
     },
     {
@@ -228,7 +305,7 @@ export default function EquipmentSpreadsheet() {
       header: "Notes",
       size: 200,
       cell: ({ row }) => (
-        <EditableCell value={row.original.notes} rowId={row.original.id} column="notes" onSave={handleSave} />
+        <EditableCell value={row.original.notes} rowId={row.original.id} column="notes" onSave={handleSave} editable={!row.original.isUnlinkedTile} />
       ),
     },
     {
@@ -237,7 +314,7 @@ export default function EquipmentSpreadsheet() {
       header: "In Service",
       size: 120,
       cell: ({ row }) => (
-        <EditableCell value={row.original.inServiceDate ?? ""} rowId={row.original.id} column="inServiceDate" onSave={handleSave} type="date" />
+        <EditableCell value={row.original.inServiceDate ?? ""} rowId={row.original.id} column="inServiceDate" onSave={handleSave} type="date" editable={!row.original.isUnlinkedTile} />
       ),
     },
     {
@@ -246,7 +323,7 @@ export default function EquipmentSpreadsheet() {
       header: "Out of Service",
       size: 130,
       cell: ({ row }) => (
-        <EditableCell value={row.original.outOfServiceDate ?? ""} rowId={row.original.id} column="outOfServiceDate" onSave={handleSave} type="date" />
+        <EditableCell value={row.original.outOfServiceDate ?? ""} rowId={row.original.id} column="outOfServiceDate" onSave={handleSave} type="date" editable={!row.original.isUnlinkedTile} />
       ),
     },
     {
@@ -264,7 +341,7 @@ export default function EquipmentSpreadsheet() {
       header: "RFID Tag",
       size: 130,
       cell: ({ row }) => (
-        <EditableCell value={row.original.rfidTag} rowId={row.original.id} column="rfidTag" onSave={handleSave} />
+        <EditableCell value={row.original.rfidTag} rowId={row.original.id} column="rfidTag" onSave={handleSave} editable={!row.original.isUnlinkedTile} />
       ),
     },
     {
@@ -283,6 +360,7 @@ export default function EquipmentSpreadsheet() {
   const table = useReactTable({
     data: filteredData,
     columns,
+    getRowId: (row) => row.isUnlinkedTile ? `tile-${row.tileUuid}` : `equipment-${row.id}`,
     state: { sorting, columnFilters, globalFilter },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -299,7 +377,7 @@ export default function EquipmentSpreadsheet() {
     const lines = [
       headers.join(","),
       ...rows.map(e => [
-        e.id,
+        e.isUnlinkedTile ? "" : e.id,
         `"${(e.label ?? "").replace(/"/g, '""')}"`,
         `"${(e.category ?? "").replace(/"/g, '""')}"`,
         `"${(e.serialNumber ?? "").replace(/"/g, '""')}"`,
@@ -321,7 +399,7 @@ export default function EquipmentSpreadsheet() {
 
   function exportXLSX() {
     const rows = table.getFilteredRowModel().rows.map(r => ({
-      ID: r.original.id,
+      ID: r.original.isUnlinkedTile ? "" : r.original.id,
       "Name / Label": r.original.label,
       Category: r.original.category,
       "Serial #": r.original.serialNumber ?? "",
@@ -380,11 +458,12 @@ export default function EquipmentSpreadsheet() {
             {EQUIPMENT_CATEGORIES.map(c => (
               <SelectItem key={c} value={c} className="font-mono text-xs">{c}</SelectItem>
             ))}
+            <SelectItem value="Uncategorized" className="font-mono text-xs">Uncategorized</SelectItem>
           </SelectContent>
         </Select>
 
         <span className="font-mono text-xs text-muted-foreground ml-auto">
-          {table.getFilteredRowModel().rows.length} of {equipment.length} records
+          {table.getFilteredRowModel().rows.length} of {registryRows.length} items
         </span>
 
         <Button variant="outline" size="sm" onClick={exportCSV} className="font-mono text-xs uppercase rounded-none gap-1.5 h-8 border-border">
@@ -397,8 +476,16 @@ export default function EquipmentSpreadsheet() {
 
       {/* Tip */}
       <div className="px-4 py-1.5 bg-primary/5 border-b border-border flex-shrink-0">
-        <p className="font-mono text-xs text-muted-foreground">Click any cell to edit inline. Click column headers to sort. Use search or category filter to narrow results.</p>
+        <p className="font-mono text-xs text-muted-foreground">
+          Equipment records are editable inline. Unlinked Tile rows are read-only until registered. Click column headers to sort.
+        </p>
       </div>
+
+      {tilesError && (
+        <div className="border-b border-yellow-500/30 bg-yellow-500/5 px-4 py-2 font-mono text-xs text-yellow-400">
+          Live Tile items could not be loaded. Saved equipment records are still shown.
+        </div>
+      )}
 
       {/* Table */}
       <div className="flex-1 overflow-auto">
