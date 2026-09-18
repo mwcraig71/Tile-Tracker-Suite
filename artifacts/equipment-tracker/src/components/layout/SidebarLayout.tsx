@@ -1,8 +1,7 @@
 import * as React from "react";
 import { Link, useLocation } from "wouter";
-import { LogOut, Map, LayoutDashboard, Server, Settings, ScanLine, Wrench } from "lucide-react";
+import { Map, LayoutDashboard, Server, Settings, ScanLine, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { setAppKey } from "@/lib/app-key";
 
 interface SidebarLayoutProps {
   children: React.ReactNode;
@@ -17,54 +16,6 @@ const navigation = [
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
-const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-function LogoutButton({ compact = false }: { compact?: boolean }) {
-  const [loggingOut, setLoggingOut] = React.useState(false);
-  const [error, setError] = React.useState(false);
-
-  const handleLogout = async () => {
-    setLoggingOut(true);
-    setError(false);
-    try {
-      const response = await fetch(`${API_BASE}/api/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Could not sign out.");
-      setAppKey(null);
-      window.location.reload();
-    } catch {
-      setError(true);
-      setLoggingOut(false);
-    }
-  };
-
-  return (
-    <div className="flex items-center gap-2">
-      {error && <span className="font-mono text-[10px] text-destructive">Sign out failed</span>}
-      <button
-        type="button"
-        onClick={handleLogout}
-        disabled={loggingOut}
-        aria-label="Log out"
-        data-testid="button-log-out"
-        className={cn(
-          "flex items-center justify-center gap-2 border border-border text-muted-foreground transition-colors hover:border-primary/50 hover:bg-secondary hover:text-foreground disabled:cursor-wait disabled:opacity-60",
-          compact ? "h-8 w-8" : "h-8 px-2.5",
-        )}
-      >
-        {loggingOut ? (
-          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-        ) : (
-          <LogOut className="h-3.5 w-3.5" />
-        )}
-        {!compact && <span className="font-mono text-[10px] uppercase tracking-wider">Log out</span>}
-      </button>
-    </div>
-  );
-}
-
 export function SidebarLayout({ children }: SidebarLayoutProps) {
   const [location] = useLocation();
 
@@ -72,12 +23,11 @@ export function SidebarLayout({ children }: SidebarLayoutProps) {
     <div className="flex h-screen bg-background overflow-hidden selection:bg-primary/20">
       {/* Desktop sidebar */}
       <div className="hidden md:flex w-64 border-r bg-card flex-col h-full flex-shrink-0">
-        <div className="h-16 flex items-center justify-between gap-3 px-6 border-b">
+        <div className="h-16 flex items-center px-6 border-b">
           <div className="flex items-center gap-2 text-primary font-bold text-lg uppercase tracking-wider">
             <div className="w-4 h-4 bg-primary rounded-sm" />
             FieldTrack
           </div>
-          <LogoutButton compact />
         </div>
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
           {navigation.map((item) => {
@@ -105,12 +55,11 @@ export function SidebarLayout({ children }: SidebarLayoutProps) {
       {/* Main content */}
       <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
         {/* Mobile header */}
-        <div className="md:hidden flex items-center justify-between gap-3 px-4 h-12 border-b bg-card flex-shrink-0">
+        <div className="md:hidden flex items-center px-4 h-12 border-b bg-card flex-shrink-0">
           <div className="flex items-center gap-2 text-primary font-bold text-base uppercase tracking-wider">
             <div className="w-3 h-3 bg-primary rounded-sm" />
             FieldTrack
           </div>
-          <LogoutButton compact />
         </div>
 
         <main className="flex-1 overflow-y-auto">

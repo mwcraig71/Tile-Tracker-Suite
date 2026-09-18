@@ -1,7 +1,6 @@
 import { timingSafeEqual } from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import { logger } from "../lib/logger";
-import { hasValidSession, isSessionConfigured } from "../lib/session";
 
 // ── Security headers ─────────────────────────────────────────────────────────
 
@@ -130,14 +129,11 @@ function isReadOnlyMethod(method: string): boolean {
 }
 
 /**
- * Gate every /api route behind a shared API key or signed browser session.
+ * The browser app intentionally opens without a password.
  *
- * The legacy key is supplied via APP_API_KEY. Browser clients can instead
- * authenticate with the signed HTTP-only session created by /auth/login.
- *
- * Fails closed in production when neither authentication path can be
- * validated. In development only, a missing legacy API key keeps the
- * previous bypass behavior with a loud warning.
+ * Same-origin browser requests can access the API directly. State-changing
+ * requests must come from the app's own origin. APP_API_KEY remains supported
+ * for trusted devices and scripts that call the API outside the browser.
  */
 export function requireApiKey(req: Request, res: Response, next: NextFunction): void {
   if (isPublic(req)) {
@@ -150,40 +146,16 @@ export function requireApiKey(req: Request, res: Response, next: NextFunction): 
     return;
   }
 
-  if (hasValidSession(req)) {
-    if (!isReadOnlyMethod(req.method) && !hasTrustedMutationOrigin(req)) {
-      res.status(403).json({ error: "Forbidden: invalid request origin." });
-      return;
-    }
+  if (isReadOnlyMethod(req.method)) {
     next();
     return;
   }
 
-  const configuredKey = process.env.APP_API_KEY;
-  if (!configuredKey) {
-    if (isSessionConfigured()) {
-      res.status(401).json({ error: "Unauthorized: missing or invalid credentials." });
-      return;
-    }
-    if (process.env.NODE_ENV === "production") {
-      res.status(503).json({
-        error: "Server is not configured: no authentication method is available.",
-      });
-      return;
-    }
-    warnOnceMissingKey();
+  if (hasTrustedMutationOrigin(req)) {
     next();
     return;
   }
 
-  res.status(401).json({ error: "Unauthorized: missing or invalid credentials." });
-}
-
-let warnedMissingKey = false;
-function warnOnceMissingKey(): void {
-  if (warnedMissingKey) return;
-  warnedMissingKey = true;
-  logger.warn(
-    "APP_API_KEY is not set — API auth is DISABLED (development only). Set APP_API_KEY before exposing this server.",
-  );
+  logger.warn({ method: req.method, path: req.path }, "Rejected cross-origin API mutation");
+  res.status(403).json({ error: "Forbidden: invalid request origin." });
 }
