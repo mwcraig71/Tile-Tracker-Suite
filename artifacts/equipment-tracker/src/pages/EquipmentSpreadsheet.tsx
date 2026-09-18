@@ -191,8 +191,12 @@ export default function EquipmentSpreadsheet() {
   const [categoryFilter, setCategoryFilter] = useState("all");
 
   const registryRows = useMemo<Row[]>(() => {
+    const visibleTileUuids = new Set(tiles.map((tile) => tile.uuid));
+    const visibleEquipment = equipment.filter(
+      (item) => !item.tileUuid || visibleTileUuids.has(item.tileUuid),
+    );
     const linkedTileUuids = new Set(
-      equipment.map((item) => item.tileUuid).filter((uuid): uuid is string => Boolean(uuid)),
+      visibleEquipment.map((item) => item.tileUuid).filter((uuid): uuid is string => Boolean(uuid)),
     );
     const unlinkedTileRows: Row[] = tiles
       .filter((tile) => !tile.equipment && !linkedTileUuids.has(tile.uuid))
@@ -212,7 +216,7 @@ export default function EquipmentSpreadsheet() {
         isUnlinkedTile: true,
       }));
 
-    return [...equipment, ...unlinkedTileRows];
+    return [...visibleEquipment, ...unlinkedTileRows];
   }, [equipment, tiles]);
 
   const filteredData = useMemo(

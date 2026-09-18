@@ -10,8 +10,13 @@ export function isProtectedDroneTile(tile: Pick<TileDevice, "name">): boolean {
   if (PROTECTED_DRONE_COLORS.has(normalizedName)) return true;
 
   const words = new Set(normalizedName.split(/[^a-z]+/).filter(Boolean));
-  return words.has("drone")
-    && Array.from(PROTECTED_DRONE_COLORS).some((color) => words.has(color));
+  const hasColor = Array.from(PROTECTED_DRONE_COLORS).some((color) =>
+    words.has(color)
+    || new RegExp(`^${color}\\d*(?:[^a-z]|$)`).test(normalizedName),
+  );
+  const isDroneLabel = words.has("drone") || normalizedName.includes("skydio");
+
+  return hasColor && isDroneLabel;
 }
 
 export interface TileVisibilityStatus {
