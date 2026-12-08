@@ -1,0 +1,8 @@
+# Its own workspace: keeps `pnpm install` here from joining the Replit
+# workspace one folder up (and its Linux-only esbuild overrides).
+packages:
+  - "."
+onlyBuiltDependencies:
+  - esbuild
+  - workerd
+  - sharp
