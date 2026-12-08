@@ -1,0 +1,4 @@
+/* The Replit app's styles, plus where Tailwind finds its classes: the app's
+   source is one folder up, outside the folder Tailwind scans by default. */
+@import "../../artifacts/equipment-tracker/src/index.css";
+@source "../../artifacts/equipment-tracker/src";
